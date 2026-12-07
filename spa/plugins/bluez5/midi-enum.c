@@ -584,6 +584,14 @@ static void manager_clear(struct dbus_monitor *monitor, GDBusInterface *iface)
 static void device_update(struct dbus_monitor *monitor, GDBusInterface *iface)
 {
 	struct impl *impl = SPA_CONTAINER_OF(monitor, struct impl, monitor);
+	Bluez5Device1 *device = BLUEZ5_DEVICE1(iface);
+	guint state = 4 | (bluez5_device1_get_connected(device) ? 1 : 0) |
+			(bluez5_device1_get_services_resolved(device) ? 2 : 0);
+
+	/* RSSI and advertisement updates cannot change MIDI node availability. */
+	if (GPOINTER_TO_UINT(g_object_get_data(G_OBJECT(device), "midi-device-state")) == state)
+		return;
+	g_object_set_data(G_OBJECT(device), "midi-device-state", GUINT_TO_POINTER(state));
 
 	check_all_nodes(impl);
 }
